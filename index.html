@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第19课 · 房间里可以上网 | Lesson 19 Review</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --border: #E2E6EC;
+      --primary: #1E3A5F;
+      --accent: #3B6291;
+      --ok: #2E7D5B;
+      --ok-bg: #ECF5F0;
+      --err: #B84040;
+      --err-bg: #FBEFEF;
+      --text: #1F2937;
+      --muted: #5B6472;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Chalkboard SE", "Chalkboard", "Comic Sans MS", sans-serif;
+      font-size: 22px;
+      line-height: 1.6;
+    }
+
+    .font-zh {
+      font-family: "KaiTi", "STKaiti", "BiauKai", "DFKai-SB", "楷体", serif;
+    }
+
+    .font-en {
+      font-family: "Chalkboard SE", "Chalkboard", "Comic Sans MS", sans-serif;
+    }
+
+    .btn-flat {
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--primary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-flat:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #F0F4F8;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .tab-btn {
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .room-zone { cursor: pointer; }
+    .room-zone:hover rect {
+      stroke: var(--primary);
+      stroke-width: 3;
+    }
+
+    .game-shell {
+      height: calc(100vh - 134px);
+      min-height: 520px;
+    }
+    @media (max-width: 960px) {
+      .game-shell {
+        height: auto;
+        min-height: auto;
+      }
+    }
+
+    @keyframes reelPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes leverPull {
+      0% { transform: translateY(0); }
+      50% { transform: translateY(18px) scaleY(0.9); }
+      100% { transform: translateY(0); }
+    }
+    .reel-stop { animation: reelPop 0.22s ease; }
+    .lever-anim { animation: leverPull 0.35s ease; }
+    .reel-spinning { opacity: 0.7; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Single Clean Header -->
+  <header class="sticky top-0 z-40 bg-white border-b border-[#E2E6EC]">
+    <div class="max-w-7xl mx-auto px-4 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="bg-[#1E3A5F] text-white text-sm font-bold px-2.5 py-1 rounded">L19</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-[#1E3A5F] font-zh tracking-wide">
+            第19课 · 房间里可以上网
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-[#F6F7F9] border border-[#E2E6EC] px-3 py-1 rounded">
+            <span class="text-sm text-[#5B6472] font-bold">Score</span>
+            <span id="total-score" class="text-xl font-bold text-[#1E3A5F]">0</span>
+            <span class="text-sm text-[#5B6472]">/ <span id="max-score">0</span></span>
+          </div>
+
+          <div class="w-32 sm:w-40">
+            <div class="flex justify-between text-xs font-bold text-[#5B6472] mb-0.5">
+              <span>Progress</span>
+              <span id="progress-pct">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-[#E2E6EC] rounded overflow-hidden">
+              <div id="progress-bar" class="h-full bg-[#2E7D5B] transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <button id="sound-btn" onclick="toggleSound()" class="btn-flat px-3 py-1.5 text-sm font-bold">
+            Sound: ON
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Main Navigation Tabs -->
+      <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5" aria-label="Lesson Modules">
+        <button id="tab-vocab" onclick="switchTab('vocab')" class="tab-btn active py-2 px-2 text-base sm:text-lg">
+          <span class="font-zh">1. 生词复习</span> <span class="text-xs opacity-80 hidden md:inline">(Vocabulary)</span>
+        </button>
+        <button id="tab-grammar" onclick="switchTab('grammar')" class="tab-btn py-2 px-2 text-base sm:text-lg">
+          <span class="font-zh">2. 语言点</span> <span class="text-xs opacity-80 hidden md:inline">(Language Points)</span>
+        </button>
+        <button id="tab-reading" onclick="switchTab('reading')" class="tab-btn py-2 px-2 text-base sm:text-lg">
+          <span class="font-zh">3. 阅读理解</span> <span class="text-xs opacity-80 hidden md:inline">(Reading)</span>
+        </button>
+        <button id="tab-game" onclick="switchTab('game')" class="tab-btn py-2 px-2 text-base sm:text-lg">
+          <span class="font-zh">4. 帮我找房子</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1">
+
+    <!-- ==================== MODULE 1: VOCABULARY ==================== -->
+    <section id="sec-vocab" class="space-y-8">
+      <!-- 1A: 18 Core Vocabulary Cards -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] font-en">Core Vocabulary (18 Words)</h2>
+          <span class="text-base text-[#5B6472]">Click any example sentence to toggle Pinyin</span>
+        </div>
+        <div id="vocab-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- 1B: Look at the Picture & Choose (8 questions) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] font-en">Look at the Picture & Choose (<span class="font-zh">看图选词语</span>)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-pic">0</span> / 24</span>
+        </div>
+        <p class="text-lg text-[#5B6472] mb-4">Look at each illustration and choose the correct Chinese word.</p>
+        <div id="vocab-pic-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- 1C: Pinyin Matching (8 pairs) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] font-en">Pinyin Matching</h2>
+          <div class="flex items-center gap-3">
+            <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-py">0</span> / 24</span>
+            <button onclick="resetPinyinMatch()" class="btn-flat px-3 py-1 text-base font-bold">Reset</button>
+          </div>
+        </div>
+        <p class="text-lg text-[#5B6472] mb-4">Click a Chinese word on the left, then click its matching Pinyin on the right.</p>
+        <div class="grid grid-cols-2 gap-4 max-w-3xl mx-auto">
+          <div id="py-left" class="space-y-2.5"></div>
+          <div id="py-right" class="space-y-2.5"></div>
+        </div>
+        <div id="py-feedback" class="text-center text-lg font-bold mt-4 min-h-[1.75rem]"></div>
+      </div>
+
+      <!-- 1D: Textbook Exercise 7 · Choose the Right Character (选字填空: 5 questions) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] font-en">Textbook Ex. 7 · Choose the Character (<span class="font-zh">选字填空</span>)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-char">0</span> / 15</span>
+        </div>
+        <div id="char-fill-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 1E: Vocabulary Multiple Choice (8 questions) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] font-en">Vocabulary Practice (8 Questions)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-vmc">0</span> / 24</span>
+        </div>
+        <div id="vocab-mc-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 2: LANGUAGE POINTS ==================== -->
+    <section id="sec-grammar" class="hidden space-y-8">
+      <!-- Concise English Explanations -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-5 border-t-4 border-t-[#1E3A5F]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] mb-2">1. <span class="font-zh text-3xl">可以</span> (can / may)</h2>
+          <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-2.5 mb-3 text-base font-bold text-[#1E3A5F]">
+            Place / Subject + <span class="font-zh text-xl">可以</span> + Verb &nbsp;|&nbsp; Neg: <span class="font-zh text-xl">不能 / 不行</span>
+          </div>
+          <p class="text-base text-[#1F2937] mb-3">
+            Expresses <strong>permission</strong> (“may”) or <strong>objective condition / ability</strong> (“can”).
+          </p>
+          <div class="font-zh text-[22px] text-[#1E3A5F] space-y-1">
+            <div>• 房间里<strong>可以</strong>上网。 / 房间里<strong>不能</strong>做饭。</div>
+            <div>• <strong>可以</strong>去你那儿看一下儿吗？ → <strong>可以</strong>。 / <strong>不行</strong>。</div>
+          </div>
+        </div>
+
+        <div class="card p-5 border-t-4 border-t-[#3B6291]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F] mb-2">2. <span class="font-zh text-3xl">是不是</span> (confirming a guess)</h2>
+          <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-2.5 mb-3 text-base font-bold text-[#1E3A5F]">
+            Before predicate / End of sentence / Start of sentence
+          </div>
+          <p class="text-base text-[#1F2937] mb-3">
+            Used when the speaker already has a fairly strong guess and only wants to confirm it. Answer with <span class="font-zh text-lg font-bold">是</span> or <span class="font-zh text-lg font-bold">不(是)</span>.
+          </p>
+          <div class="font-zh text-[22px] text-[#1E3A5F] space-y-1">
+            <div>• 你<strong>是不是</strong>住6号楼？</div>
+            <div>• 6号楼的房间不错，<strong>是不是</strong>？ &nbsp;|&nbsp; <strong>是不是</strong>往南走？</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part A: SVG Multiple Choice (6 questions) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">Part A · Look at the Diagram & Choose (6 Questions)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-gmc">0</span> / 24</span>
+        </div>
+        <div id="grammar-mc-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Part B: Sentence Ordering (5 questions - textbook substitution drills) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">Part B · Sentence Ordering (5 Questions)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-reorder">0</span> / 25</span>
+        </div>
+        <p class="text-base text-[#5B6472] mb-4">Click the word tiles in order. Click a placed tile to remove it.</p>
+        <div id="reorder-list" class="space-y-4"></div>
+      </div>
+
+      <!-- Part C: Dialogue Completion Typing Practice (6 questions) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">Part C · Dialogue Completion (<span class="font-zh">会话填空</span>)</h2>
+          <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-type">0</span> / 30</span>
+        </div>
+        <p class="text-base text-[#5B6472] mb-4">Complete the dialogue by typing the missing Chinese sentence. Punctuation, spaces, and 6/六 are accepted.</p>
+        <div id="typing-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 3: READING ==================== -->
+    <section id="sec-reading" class="hidden space-y-8">
+      <!-- Passage 1 (from Textbook p.75 Ex. 9(1)) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">Passage 1</h2>
+          <div class="flex items-center gap-3">
+            <button onclick="toggleReadPinyin(1)" id="rpy-btn-1" class="btn-flat px-3 py-1 text-base font-bold">Show Pinyin</button>
+            <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-r1">0</span> / 12</span>
+          </div>
+        </div>
+        <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-5 mb-5">
+          <p class="font-zh text-[24px] leading-[1.9] text-[#1E3A5F]">
+            我想换个房间，自己一个人住。我听说6号楼的房间不错。房间里有电视、电话，还可以上网。楼里每层有一个公共厨房，可以做饭，还有公共浴室，可以洗澡。
+          </p>
+          <p id="rpy-1" class="hidden mt-3 pt-3 border-t border-[#E2E6EC] text-[19px] text-[#3B6291]">
+            Wǒ xiǎng huàn ge fángjiān, zìjǐ yí ge rén zhù. Wǒ tīngshuō liù hào lóu de fángjiān búcuò. Fángjiān li yǒu diànshì, diànhuà, hái kěyǐ shàng wǎng. Lóu li měi céng yǒu yí ge gōnggòng chúfáng, kěyǐ zuò fàn, hái yǒu gōnggòng yùshì, kěyǐ xǐ zǎo.
+          </p>
+        </div>
+        <div id="r1-qs" class="space-y-4"></div>
+        <button onclick="checkReading(1)" class="btn-flat btn-primary mt-5 px-6 py-2.5 text-lg font-bold">Check Answers</button>
+      </div>
+
+      <!-- Passage 2 (from Textbook p.75 Ex. 9(2)) -->
+      <div class="card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-[#E2E6EC]">
+          <h2 class="text-2xl font-bold text-[#1E3A5F]">Passage 2</h2>
+          <div class="flex items-center gap-3">
+            <button onclick="toggleReadPinyin(2)" id="rpy-btn-2" class="btn-flat px-3 py-1 text-base font-bold">Show Pinyin</button>
+            <span class="text-lg font-bold text-[#2E7D5B]"><span id="score-r2">0</span> / 15</span>
+          </div>
+        </div>
+        <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-5 mb-5">
+          <p class="font-zh text-[24px] leading-[1.9] text-[#1E3A5F]">
+            学校里的宿舍太贵了。我住学校外边的房子，离学校很近，可以走路来上课。房子里有厨房，有卫生间，可以做饭，可以洗澡。
+          </p>
+          <p id="rpy-2" class="hidden mt-3 pt-3 border-t border-[#E2E6EC] text-[19px] text-[#3B6291]">
+            Xuéxiào li de sùshè tài guì le. Wǒ zhù xuéxiào wàibian de fángzi, lí xuéxiào hěn jìn, kěyǐ zǒu lù lái shàng kè. Fángzi li yǒu chúfáng, yǒu wèishēngjiān, kěyǐ zuò fàn, kěyǐ xǐ zǎo.
+          </p>
+        </div>
+        <div id="r2-qs" class="space-y-4"></div>
+        <button onclick="checkReading(2)" class="btn-flat btn-primary mt-5 px-6 py-2.5 text-lg font-bold">Check Answers</button>
+      </div>
+    </section>
+
+    <!-- ==================== MODULE 4: FIND A HOUSE (8 TASKS, NO-SCROLL) ==================== -->
+    <section id="sec-game" class="hidden">
+      <div class="card p-4 game-shell flex flex-col">
+        <!-- Compact Top Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-3 border-b border-[#E2E6EC]">
+          <div class="flex items-center gap-3 flex-wrap">
+            <h2 class="text-2xl font-bold text-[#1E3A5F] font-zh">4. 帮我找房子</h2>
+            <span class="text-sm text-[#5B6472]">Read the request and click the matching house floor plan (A / B / C / D). (+10 first try / +5 retry)</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="game-progress" class="text-base font-bold text-[#1E3A5F]">0 / 8</span>
+            <span id="score-game" class="text-base font-bold text-[#2E7D5B]">0 / 80</span>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Body -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+          <!-- Left Column: Task Tabs, Client Request, Feedback, Controls -->
+          <div class="lg:col-span-4 flex flex-col justify-between gap-3 min-h-0">
+            <div class="space-y-3">
+              <div id="hh-tabs" class="grid grid-cols-8 gap-1.5"></div>
+
+              <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-4">
+                <div class="flex items-center justify-between mb-2">
+                  <span id="hh-client" class="text-base font-bold text-[#3B6291]">Client 1</span>
+                  <span id="hh-badge" class="text-xs font-bold px-2 py-0.5 rounded bg-white border border-[#E2E6EC] text-[#5B6472]">Unfinished</span>
+                </div>
+                <p id="hh-prompt" class="font-zh text-[25px] leading-snug text-[#1E3A5F] font-bold"></p>
+              </div>
+
+              <div id="hh-summary" class="hidden font-zh text-[21px] font-bold text-[#2E7D5B] bg-[#ECF5F0] border border-[#2E7D5B] rounded p-3"></div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div id="hh-feedback" class="text-base font-bold min-h-[1.6rem]"></div>
+              <div class="flex items-center gap-2">
+                <button onclick="resetHouseTask()" class="btn-flat px-4 py-2 text-base font-bold">Reset</button>
+                <button onclick="nextHouseTask()" class="btn-flat btn-primary flex-1 py-2 text-base font-bold">Next Client →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: 4 House Floor Plan Cards (2x2 Grid) -->
+          <div id="hh-plans" class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-3 min-h-0"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =====================================================================
+       WEB AUDIO API (ONLY ON ANSWER CHECKS & COMPLETION)
+    ===================================================================== */
+    let soundOn = true;
+    let audioCtx = null;
+
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playCorrect() {
+      if (!soundOn) return;
+      try {
+        const ctx = getCtx();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.value = f;
+          const t = ctx.currentTime + i * 0.07;
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.23);
+        });
+      } catch (e) {}
+    }
+
+    function playWrong() {
+      if (!soundOn) return;
+      try {
+        const ctx = getCtx();
+        if (!ctx) return;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(220, ctx.currentTime);
+        o.frequency.linearRampToValueAtTime(165, ctx.currentTime + 0.16);
+        g.gain.setValueAtTime(0.11, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.19);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.2);
+      } catch (e) {}
+    }
+
+    function playFanfare() {
+      if (!soundOn) return;
+      try {
+        const ctx = getCtx();
+        if (!ctx) return;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.value = f;
+          const t = ctx.currentTime + i * 0.09;
+          g.gain.setValueAtTime(0.14, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.44);
+        });
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('sound-btn').textContent = soundOn ? 'Sound: ON' : 'Sound: OFF';
+    }
+
+    /* =====================================================================
+       STATE & SCORING
+    ===================================================================== */
+    const MAX_SCORE = 24 + 24 + 15 + 24 + 24 + 25 + 30 + 12 + 15 + 80; // 273
+    const state = {
+      picScore: 0, picDone: {},
+      pyScore: 0, pySolved: new Set(),
+      charScore: 0, charDone: {},
+      vmcScore: 0, vmcDone: {},
+      gmcScore: 0, gmcDone: {},
+      reorderScore: 0, reorderDone: {},
+      typeScore: 0, typeDone: {},
+      r1Score: 0, r2Score: 0,
+      game: Array.from({ length: 8 }, () => ({ solved: false, attempts: 0, score: 0, wrong: null })),
+      curLvl: 0
+    };
+
+    function updateScore() {
+      const gamePts = state.game.reduce((s, g) => s + g.score, 0);
+      const gameDone = state.game.filter(g => g.solved).length;
+      const total = state.picScore + state.pyScore + state.charScore + state.vmcScore +
+                    state.gmcScore + state.reorderScore + state.typeScore +
+                    state.r1Score + state.r2Score + gamePts;
+
+      document.getElementById('total-score').textContent = total;
+      document.getElementById('max-score').textContent = MAX_SCORE;
+      const pct = Math.min(100, Math.round((total / MAX_SCORE) * 100));
+      document.getElementById('progress-pct').textContent = pct + '%';
+      document.getElementById('progress-bar').style.width = pct + '%';
+
+      document.getElementById('score-pic').textContent = state.picScore;
+      document.getElementById('score-py').textContent = state.pyScore;
+      document.getElementById('score-char').textContent = state.charScore;
+      document.getElementById('score-vmc').textContent = state.vmcScore;
+      document.getElementById('score-gmc').textContent = state.gmcScore;
+      document.getElementById('score-reorder').textContent = state.reorderScore;
+      document.getElementById('score-type').textContent = state.typeScore;
+      document.getElementById('score-r1').textContent = state.r1Score;
+      document.getElementById('score-r2').textContent = state.r2Score;
+      document.getElementById('score-game').textContent = `${gamePts} / 80`;
+      document.getElementById('game-progress').textContent = `${gameDone} / 8`;
+    }
+
+    function switchTab(id) {
+      ['vocab', 'grammar', 'reading', 'game'].forEach(t => {
+        document.getElementById('sec-' + t).classList.toggle('hidden', t !== id);
+        document.getElementById('tab-' + t).classList.toggle('active', t === id);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    /* =====================================================================
+       MODULE 1: 18 CORE VOCABULARY WORDS
+    ===================================================================== */
+    const VOCAB = [
+      { zh: '听说', py: 'tīngshuō', en: 'to hear of', ex: '听说6号楼不错。', exPy: 'Tīngshuō liù hào lóu búcuò.',
+        svg: `<circle cx="30" cy="36" r="10" fill="#1E3A5F"/><path d="M50 24 Q64 36 50 48" stroke="#3B6291" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M60 17 Q80 36 60 55" stroke="#3B6291" stroke-width="3.5" fill="none" stroke-linecap="round"/>` },
+      { zh: '不错', py: 'búcuò', en: 'quite good, not bad', ex: '这个房间不错。', exPy: 'Zhège fángjiān búcuò.',
+        svg: `<rect x="20" y="34" width="14" height="24" rx="2" fill="#3B6291"/><path d="M34 34 L46 16 Q50 12 54 18 L52 32 L72 32 Q78 32 76 38 L72 54 Q70 58 65 58 L34 58 Z" fill="#2E7D5B"/>` },
+      { zh: '觉得', py: 'juéde', en: 'to feel, to think', ex: '我觉得挺好的。', exPy: 'Wǒ juéde tǐng hǎo de.',
+        svg: `<circle cx="32" cy="40" r="13" fill="#1E3A5F"/><circle cx="52" cy="24" r="3" fill="#3B6291"/><rect x="54" y="8" width="38" height="22" rx="10" fill="#EBF1F8" stroke="#3B6291" stroke-width="2"/><circle cx="66" cy="19" r="2.2" fill="#1E3A5F"/><circle cx="73" cy="19" r="2.2" fill="#1E3A5F"/><circle cx="80" cy="19" r="2.2" fill="#1E3A5F"/>` },
+      { zh: '可以', py: 'kěyǐ', en: 'can, may', ex: '这儿可以上网。', exPy: 'Zhèr kěyǐ shàng wǎng.',
+        svg: `<circle cx="50" cy="36" r="22" fill="#ECF5F0" stroke="#2E7D5B" stroke-width="3.5"/><path d="M38 36 L47 45 L64 26" stroke="#2E7D5B" stroke-width="5" fill="none" stroke-linecap="round"/>` },
+      { zh: '上网', py: 'shàng wǎng', en: 'to use the Internet', ex: '我晚上常上网。', exPy: 'Wǒ wǎnshang cháng shàng wǎng.',
+        svg: `<rect x="20" y="16" width="60" height="36" rx="4" fill="#E2E6EC" stroke="#1E3A5F" stroke-width="3"/><path d="M12 56 L88 56" stroke="#1E3A5F" stroke-width="4" stroke-linecap="round"/><path d="M40 34 Q50 24 60 34" stroke="#3B6291" stroke-width="2.5" fill="none"/><circle cx="50" cy="41" r="2.5" fill="#1E3A5F"/>` },
+      { zh: '洗澡', py: 'xǐ zǎo', en: 'to take a shower', ex: '房间里可以洗澡。', exPy: 'Fángjiān li kěyǐ xǐ zǎo.',
+        svg: `<path d="M26 16 L58 16 Q66 16 66 24" stroke="#1E3A5F" stroke-width="4" fill="none"/><line x1="56" y1="30" x2="54" y2="44" stroke="#3B6291" stroke-width="2.5" stroke-dasharray="3,4"/><line x1="66" y1="30" x2="66" y2="48" stroke="#3B6291" stroke-width="2.5" stroke-dasharray="3,4"/><line x1="76" y1="30" x2="78" y2="44" stroke="#3B6291" stroke-width="2.5" stroke-dasharray="3,4"/>` },
+      { zh: '做饭', py: 'zuò fàn', en: 'to cook', ex: '他每天自己做饭。', exPy: 'Tā měitiān zìjǐ zuò fàn.',
+        svg: `<rect x="24" y="34" width="52" height="22" rx="4" fill="#1E3A5F"/><line x1="16" y1="38" x2="24" y2="38" stroke="#1E3A5F" stroke-width="4"/><line x1="76" y1="38" x2="84" y2="38" stroke="#1E3A5F" stroke-width="4"/><path d="M36 28 Q38 18 36 12" stroke="#3B6291" stroke-width="2.5" fill="none"/><path d="M50 28 Q52 18 50 12" stroke="#3B6291" stroke-width="2.5" fill="none"/><path d="M64 28 Q66 18 64 12" stroke="#3B6291" stroke-width="2.5" fill="none"/>` },
+      { zh: '层', py: 'céng', en: 'floor, story', ex: '这个楼有三层。', exPy: 'Zhège lóu yǒu sān céng.',
+        svg: `<rect x="16" y="8" width="54" height="18" fill="#EBF1F8" stroke="#1E3A5F" stroke-width="2.5"/><rect x="16" y="26" width="54" height="18" fill="#DCE6F2" stroke="#1E3A5F" stroke-width="2.5"/><rect x="16" y="44" width="54" height="18" fill="#CBD9EA" stroke="#1E3A5F" stroke-width="2.5"/><rect x="24" y="13" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="40" y="13" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="54" y="13" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="24" y="31" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="40" y="31" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="54" y="31" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="24" y="49" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="40" y="49" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><rect x="54" y="49" width="10" height="8" rx="1" fill="#FFFFFF" stroke="#3B6291" stroke-width="1.5"/><text x="74" y="21" font-size="11" font-weight="bold" fill="#1E3A5F">3F</text><text x="74" y="39" font-size="11" font-weight="bold" fill="#1E3A5F">2F</text><text x="74" y="57" font-size="11" font-weight="bold" fill="#1E3A5F">1F</text>` },
+      { zh: '厨房', py: 'chúfáng', en: 'kitchen', ex: '这儿没有厨房，不能做饭。', exPy: 'Zhèr méiyǒu chúfáng, bù néng zuò fàn.',
+        svg: `<polygon points="32,10 68,10 78,24 22,24" fill="#CBD5E1" stroke="#1E3A5F" stroke-width="2"/><rect x="22" y="42" width="56" height="22" rx="2" fill="#E2E6EC" stroke="#1E3A5F" stroke-width="2.5"/><rect x="34" y="32" width="24" height="10" rx="2" fill="#1E3A5F"/><circle cx="34" cy="53" r="3" fill="#1E3A5F"/><circle cx="66" cy="53" r="3" fill="#1E3A5F"/>` },
+      { zh: '只', py: 'zhǐ', en: 'only', ex: '房间里只有厕所。', exPy: 'Fángjiān li zhǐ yǒu cèsuǒ.',
+        svg: `<circle cx="50" cy="36" r="22" fill="#F0F4F8" stroke="#1E3A5F" stroke-width="3"/><text x="50" y="45" text-anchor="middle" font-size="28" font-weight="bold" fill="#1E3A5F">1</text>` },
+      { zh: '厕所', py: 'cèsuǒ', en: 'toilet', ex: '这里只有厕所。', exPy: 'Zhèlǐ zhǐ yǒu cèsuǒ.',
+        svg: `<rect x="26" y="14" width="14" height="24" rx="2" fill="#E2E6EC" stroke="#1E3A5F" stroke-width="2.5"/><path d="M40 34 H72 Q72 48 56 48 Q40 48 40 34 Z" fill="#F0F4F8" stroke="#1E3A5F" stroke-width="2.5"/><line x1="38" y1="34" x2="74" y2="34" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round"/><path d="M44 48 L41 60 H63 L60 48" fill="#E2E6EC" stroke="#1E3A5F" stroke-width="2.5" stroke-linejoin="round"/>` },
+      { zh: '浴室', py: 'yùshì', en: 'bathroom, shower room', ex: '宿舍没有浴室。', exPy: 'Sùshè méiyǒu yùshì.',
+        svg: `<rect x="16" y="34" width="68" height="22" rx="6" fill="#EBF1F8" stroke="#1E3A5F" stroke-width="2.5"/><line x1="26" y1="56" x2="22" y2="62" stroke="#1E3A5F" stroke-width="3"/><line x1="74" y1="56" x2="78" y2="62" stroke="#1E3A5F" stroke-width="3"/><path d="M24 34 L24 14 L38 14" stroke="#3B6291" stroke-width="3" fill="none"/>` },
+      { zh: '多', py: 'duō', en: 'many, much', ex: '留学生太多了。', exPy: 'Liúxuéshēng tài duō le.',
+        svg: `<circle cx="30" cy="24" r="6" fill="#1E3A5F"/><circle cx="50" cy="24" r="6" fill="#1E3A5F"/><circle cx="70" cy="24" r="6" fill="#1E3A5F"/><circle cx="30" cy="48" r="6" fill="#3B6291"/><circle cx="50" cy="48" r="6" fill="#3B6291"/><circle cx="70" cy="48" r="6" fill="#3B6291"/>` },
+      { zh: '少', py: 'shǎo', en: 'few, little', ex: '这儿的学生很少。', exPy: 'Zhèr de xuésheng hěn shǎo.',
+        svg: `<circle cx="50" cy="36" r="8" fill="#1E3A5F"/>` },
+      { zh: '喜欢', py: 'xǐhuan', en: 'to like', ex: '我喜欢这个房子。', exPy: 'Wǒ xǐhuan zhège fángzi.',
+        svg: `<path d="M50 56 C50 56 22 38 22 24 C22 15 30 10 38 10 C44 10 48 14 50 18 C52 14 56 10 62 10 C70 10 78 15 78 24 C78 38 50 56 50 56 Z" fill="#B84040"/>` },
+      { zh: '房子', py: 'fángzi', en: 'house, apartment', ex: '我住学校外边的房子。', exPy: 'Wǒ zhù xuéxiào wàibian de fángzi.',
+        svg: `<polygon points="50,10 18,34 82,34" fill="#1E3A5F"/><rect x="26" y="34" width="48" height="28" fill="#F0F4F8" stroke="#1E3A5F" stroke-width="2.5"/><rect x="44" y="44" width="12" height="18" fill="#3B6291"/>` },
+      { zh: '自己', py: 'zìjǐ', en: 'oneself', ex: '我自己一个人住。', exPy: 'Wǒ zìjǐ yí ge rén zhù.',
+        svg: `<circle cx="50" cy="24" r="10" fill="#1E3A5F"/><path d="M30 58 Q30 38 50 38 Q70 38 70 58 Z" fill="#3B6291"/>` },
+      { zh: '卫生间', py: 'wèishēngjiān', en: 'washroom', ex: '房子里有卫生间。', exPy: 'Fángzi li yǒu wèishēngjiān.',
+        svg: `<rect x="18" y="14" width="64" height="44" rx="8" fill="#F0F4F8" stroke="#1E3A5F" stroke-width="3"/><text x="50" y="45" text-anchor="middle" font-size="24" font-weight="bold" fill="#1E3A5F" font-family="Chalkboard SE, Chalkboard, sans-serif">WC</text>` }
+    ];
+
+    function renderVocab() {
+      document.getElementById('vocab-grid').innerHTML = VOCAB.map((v, i) => `
+        <div class="bg-[#F6F7F9] border border-[#E2E6EC] rounded p-4 flex flex-col justify-between">
+          <div>
+            <svg viewBox="0 0 100 72" class="w-full h-24 bg-white rounded border border-[#E2E6EC] mb-3">${v.svg}</svg>
+            <div class="text-center">
+              <div class="font-zh text-4xl font-bold text-[#1E3A5F]">${v.zh}</div>
+              <div class="text-[20px] font-bold text-[#3B6291] mt-1">${v.py}</div>
+              <div class="text-base text-[#5B6472]">${v.en}</div>
+            </div>
+          </div>
+          <button onclick="toggleExPy(${i})" class="mt-3 w-full text-left bg-white border border-[#E2E6EC] hover:border-[#3B6291] rounded p-3 cursor-pointer">
+            <div class="font-zh text-[22px] text-[#1E3A5F] leading-snug">${v.ex}</div>
+            <div id="expy-${i}" class="hidden text-[18px] text-[#2E7D5B] font-bold mt-1.5">${v.exPy}</div>
+            <div id="exhint-${i}" class="text-xs text-[#5B6472] mt-1">Click for Pinyin</div>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    /* Part C: Dialogue Completion Typing Practice */
+    const TYPING = [
+      {
+        id: 't1',
+        tag: '可以',
+        speakerA: 'A：你的房间里可以上网吗？',
+        speakerB: 'B：可以，_______________。',
+        ref: '房间里可以上网。',
+        accept: ['房间里可以上网', '房间可以上网', '我的房间里可以上网', '我的房间可以上网'],
+        hint: '房间里可以……'
+      },
+      {
+        id: 't2',
+        tag: '不能',
+        speakerA: 'A：房间里可以做饭吗？',
+        speakerB: 'B：不行，_______________。',
+        ref: '房间里不能做饭。',
+        accept: ['房间里不能做饭', '房间不能做饭', '我的房间里不能做饭'],
+        hint: '房间里不能……'
+      },
+      {
+        id: 't3',
+        tag: '可以……吗？',
+        speakerA: 'A：_______________？',
+        speakerB: 'B：可以，房间里有浴室。',
+        ref: '房间里可以洗澡吗？',
+        accept: ['房间里可以洗澡吗', '房间可以洗澡吗', '你的房间里可以洗澡吗'],
+        hint: '房间里可以……吗？'
+      },
+      {
+        id: 't4',
+        tag: '是不是',
+        speakerA: 'A：_______________？',
+        speakerB: 'B：是啊，我住6号楼。',
+        ref: '你是不是住6号楼？',
+        accept: ['你是不是住6号楼', '你是不是住六号楼', '你住6号楼是不是', '你住六号楼是不是'],
+        hint: '你是不是住……？'
+      },
+      {
+        id: 't5',
+        tag: '没有……，不能……',
+        speakerA: 'A：你的房间里可以洗澡吗？',
+        speakerB: 'B：_______________。',
+        ref: '没有浴室，不能洗澡。',
+        accept: ['没有浴室不能洗澡', '房间里没有浴室不能洗澡', '不能洗澡没有浴室'],
+        hint: '没有……，不能……'
+      },
+      {
+        id: 't6',
+        tag: '是不是',
+        speakerA: 'A：听说6号楼的房间不错，_______________？',
+        speakerB: 'B：我觉得挺好的。',
+        ref: '是不是',
+        accept: ['是不是', '6号楼的房间不错是不是', '六号楼的房间不错是不是'],
+        hint: '……，是不是？'
+      }
+    ];
+
+    function normZh(s) {
+      return (s || '').replace(/[\s，,。\.！!？?、；;：:]/g, '');
+    }
+
+    function renderTyping() {
+      document.getElementById('typing-grid').innerHTML = TYPING.map((item, i) => `
+        <div class="p-4 border border-[#E2E6EC] rounded bg-[#F6F7F9] flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-base font-bold text-[#5B6472]">Q${i + 1}</span>
+            <span class="text-sm font-bold px-2.5 py-0.5 rounded bg-[#EBF1F8] border border-[#3B6291] text-[#1E3A5F]">
+              Use: <span class="font-zh text-base">${item.tag}</span>
+            </span>
+          </div>
+          <div class="bg-white border border-[#E2E6EC] rounded p-3.5 font-zh text-[23px] leading-relaxed text-[#1E3A5F] space-y-1.5">
+            <div>${item.speakerA}</div>
+            <div class="text-[#3B6291] font-bold">${item.speakerB}</div>
+          </div>
+          <input id="tp-in-${item.id}" type="text" placeholder="Type Chinese sentence..."
+            class="w-full font-zh text-[23px] px-3.5 py-2.5 bg-white border border-[#E2E6EC] rounded focus:outline-none focus:border-[#1E3A5F]" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="checkTyping('${item.id}')" class="btn-flat btn-primary px-5 py-2 text-lg font-bold">Check</button>
+            <button onclick="showHint('${item.id}')" class="btn-flat px-4 py-2 text-lg font-bold">Show Hint</button>
+            <span id="tp-hint-${item.id}" class="hidden text-base font-bold text-[#3B6291] font-zh">${item.hint}</span>
+          </div>
+          <div id="tp-fb-${item.id}" class="text-lg font-bold min-h-[1.5rem]"></div>
+        </div>
+      `).join('');
+    }
+
+    function toggleExPy(i) {
+      const py = document.getElementById('expy-' + i);
+      const hint = document.getElementById('exhint-' + i);
+      hint.textContent = py.classList.toggle('hidden') ? 'Click for Pinyin' : 'Click to hide Pinyin';
+    }
+
+    /* 1B: Look at Picture & Choose (8 x 3 = 24 pts) */
+    const PIC_QUIZ = [
+      { id: 'pq1', ans: '上网', opts: ['上网', '做饭', '洗澡', '听说'] },
+      { id: 'pq2', ans: '洗澡', opts: ['厨房', '洗澡', '房子', '厕所'] },
+      { id: 'pq3', ans: '做饭', opts: ['不错', '上网', '做饭', '觉得'] },
+      { id: 'pq4', ans: '层', opts: ['层', '只', '多', '少'] },
+      { id: 'pq5', ans: '厨房', opts: ['浴室', '厕所', '房子', '厨房'] },
+      { id: 'pq6', ans: '厕所', opts: ['厨房', '厕所', '洗澡', '上网'] },
+      { id: 'pq7', ans: '房子', opts: ['房子', '卫生间', '浴室', '自己'] },
+      { id: 'pq8', ans: '喜欢', opts: ['听说', '觉得', '喜欢', '不错'] }
+    ];
+
+    function renderPicQuiz() {
+      document.getElementById('vocab-pic-grid').innerHTML = PIC_QUIZ.map((item, i) => {
+        const v = VOCAB.find(x => x.zh === item.ans);
+        return `
+          <div class="border border-[#E2E6EC] rounded p-4 bg-[#F6F7F9] flex flex-col gap-3">
+            <div class="text-base font-bold text-[#5B6472]">Q${i + 1}</div>
+            <svg viewBox="0 0 100 72" class="w-full h-32 bg-white rounded border border-[#E2E6EC]">${v.svg}</svg>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${item.opts.map(o => `<button onclick="checkPicQuiz('${item.id}', '${o}', this)" class="btn-flat font-zh text-[24px] py-2.5 px-2 font-bold">${o}</button>`).join('')}
+            </div>
+            <div id="pqfb-${item.id}" class="text-base font-bold min-h-[1.4rem]"></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function checkPicQuiz(id, opt, btn) {
+      if (state.picDone[id]) return;
+      const item = PIC_QUIZ.find(x => x.id === id);
+      const fb = document.getElementById('pqfb-' + id);
+      if (opt === item.ans) {
+        state.picDone[id] = true; state.picScore += 3; playCorrect();
+        btn.style.background = '#ECF5F0'; btn.style.borderColor = '#2E7D5B'; btn.style.color = '#2E7D5B';
+        fb.textContent = '✓ Correct! +3'; fb.style.color = '#2E7D5B'; updateScore();
+      } else {
+        playWrong();
+        btn.style.background = '#FBEFEF'; btn.style.borderColor = '#B84040'; btn.style.color = '#B84040';
+        fb.textContent = '× Try again.'; fb.style.color = '#B84040';
+      }
+    }
+
+    /* 1C: Pinyin Matching (8 pairs x 3 = 24 pts) */
+    const PY_PAIRS = [
+      { zh: '听说', py: 'tīngshuō' },
+      { zh: '不错', py: 'búcuò' },
+      { zh: '觉得', py: 'juéde' },
+      { zh: '厨房', py: 'chúfáng' },
+      { zh: '浴室', py: 'yùshì' },
+      { zh: '卫生间', py: 'wèishēngjiān' },
+      { zh: '自己', py: 'zìjǐ' },
+      { zh: '喜欢', py: 'xǐhuan' }
+    ];
+    let selZh = null;
+
+    function renderPinyinMatch() {
+      document.getElementById('py-left').innerHTML = shuffle(PY_PAIRS).map(p =>
+        `<button id="pyz-${p.zh}" onclick="pickZh('${p.zh}')" class="btn-flat w-full font-zh text-[25px] font-bold py-2.5 px-3">${p.zh}</button>`
+      ).join('');
+      document.getElementById('py-right').innerHTML = shuffle(PY_PAIRS).map(p =>
+        `<button id="pyp-${p.zh}" onclick="pickPy('${p.zh}')" class="btn-flat w-full text-[20px] font-bold py-2.5 px-3">${p.py}</button>`
+      ).join('');
+      document.getElementById('py-feedback').textContent = '';
+    }
+
+    function pickZh(zh) {
+      if (state.pySolved.has(zh)) return;
+      if (selZh) {
+        const prev = document.getElementById('pyz-' + selZh);
+        if (prev && !state.pySolved.has(selZh)) { prev.style.background = ''; prev.style.borderColor = ''; prev.style.color = ''; }
+      }
+      selZh = zh;
+      const btn = document.getElementById('pyz-' + zh);
+      btn.style.background = '#1E3A5F'; btn.style.borderColor = '#1E3A5F'; btn.style.color = '#FFFFFF';
+    }
+
+    function pickPy(zh) {
+      if (!selZh || state.pySolved.has(zh)) return;
+      const fb = document.getElementById('py-feedback');
+      if (selZh === zh) {
+        state.pySolved.add(zh); state.pyScore += 3; playCorrect();
+        [document.getElementById('pyz-' + zh), document.getElementById('pyp-' + zh)].forEach(b => {
+          b.style.background = '#ECF5F0'; b.style.borderColor = '#2E7D5B'; b.style.color = '#2E7D5B'; b.disabled = true;
+        });
+        fb.textContent = '✓ Match! +3'; fb.style.color = '#2E7D5B'; selZh = null; updateScore();
+      } else {
+        playWrong(); fb.textContent = 'Not a match. Try again.'; fb.style.color = '#B84040';
+      }
+    }
+
+    function resetPinyinMatch() {
+      selZh = null; state.pySolved.clear(); state.pyScore = 0; renderPinyinMatch(); updateScore();
+    }
+
+    /* 1D: Textbook Ex. 7 · Choose the Right Character (5 x 3 = 15 pts) */
+    const CHAR_FILL = [
+      { id: 'cf1', q: '（1）我常上（　）跟朋友聊天儿。', ans: '网', opts: ['网', '同'] },
+      { id: 'cf2', q: '（2）请问，这儿附近有没有公共（　）所？', ans: '厕', opts: ['厨', '厕'] },
+      { id: 'cf3', q: '（3）你的房间在几（　）？', ans: '层', opts: ['会', '层'] },
+      { id: 'cf4', q: '（4）往里走是（　）室。', ans: '浴', opts: ['浴', '洗'] },
+      { id: 'cf5', q: '（5）我觉（　）这个电脑不错。', ans: '得', opts: ['很', '得'] }
+    ];
+
+    function renderCharFill() {
+      document.getElementById('char-fill-list').innerHTML = CHAR_FILL.map(item => `
+        <div class="border border-[#E2E6EC] rounded p-4 bg-[#F6F7F9]">
+          <div class="font-zh text-[23px] font-bold text-[#1E3A5F] mb-3">${item.q}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${item.opts.map(o => `<button onclick="checkCharFill('${item.id}', '${o}', this)" class="btn-flat font-zh text-[26px] py-2 font-bold">${o}</button>`).join('')}
+          </div>
+          <div id="cffb-${item.id}" class="text-base font-bold mt-2 min-h-[1.4rem]"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkCharFill(id, opt, btn) {
+      if (state.charDone[id]) return;
+      const item = CHAR_FILL.find(x => x.id === id);
+      const fb = document.getElementById('cffb-' + id);
+      if (opt === item.ans) {
+        state.charDone[id] = true; state.charScore += 3; playCorrect();
+        btn.style.background = '#ECF5F0'; btn.style.borderColor = '#2E7D5B'; btn.style.color = '#2E7D5B';
+        fb.textContent = '✓ Correct! +3'; fb.style.color = '#2E7D5B'; updateScore();
+      } else {
+        playWrong();
+        btn.style.background = '#FBEFEF'; btn.style.borderColor = '#B84040'; btn.style.color = '#B84040';
+        fb.textContent = '× Try again.'; fb.style.color = '#B84040';
+      }
+    }
+
+    /* 1E: Vocabulary Multiple Choice (8 x 3 = 24 pts) */
+    const VOCAB_MC = [
+      { id: 'vm1', q: '6号楼的房间有电视、电话，还可以（　）。', ans: '上网', opts: ['上网', '层', '自己', '不错'] },
+      { id: 'vm2', q: '房间里只有厕所，没有（　），不能洗澡。', ans: '浴室', opts: ['厨房', '浴室', '房子', '电话'] },
+      { id: 'vm3', q: '楼里每层有一个公共（　），可以在那儿做饭。', ans: '厨房', opts: ['厕所', '浴室', '厨房', '学校'] },
+      { id: 'vm4', q: '我（　）6号楼的房间挺好的。', ans: '觉得', opts: ['听说', '觉得', '可以', '只'] },
+      { id: 'vm5', q: '（　）6号楼的房间不错，是不是？', ans: '听说', opts: ['听说', '洗澡', '厨房', '房子'] },
+      { id: 'vm6', q: '学校里留学生太（　）了，我不喜欢在学校住。', ans: '多', opts: ['少', '多', '只', '不错'] },
+      { id: 'vm7', q: '我住学校外边，（　）一个人住。', ans: '自己', opts: ['自己', '层', '浴室', '卫生间'] },
+      { id: 'vm8', q: '房间里可以做饭吗？——（　），不能做饭。', ans: '不行', opts: ['可以', '不行', '喜欢', '不错'] }
+    ];
+
+    function renderVocabMC() {
+      document.getElementById('vocab-mc-list').innerHTML = VOCAB_MC.map((item, i) => `
+        <div class="border border-[#E2E6EC] rounded p-4 bg-[#F6F7F9]">
+          <div class="font-zh text-[23px] font-bold text-[#1E3A5F] mb-3">${i + 1}. ${item.q}</div>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${item.opts.map(o => `<button onclick="checkVocabMC('${item.id}', '${o}', this)" class="btn-flat font-zh text-[24px] py-2 px-3 font-bold">${o}</button>`).join('')}
+          </div>
+          <div id="vmfb-${item.id}" class="text-base font-bold mt-2 min-h-[1.4rem]"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkVocabMC(id, opt, btn) {
+      if (state.vmcDone[id]) return;
+      const item = VOCAB_MC.find(x => x.id === id);
+      const fb = document.getElementById('vmfb-' + id);
+      if (opt === item.ans) {
+        state.vmcDone[id] = true; state.vmcScore += 3; playCorrect();
+        btn.style.background = '#ECF5F0'; btn.style.borderColor = '#2E7D5B'; btn.style.color = '#2E7D5B';
+        fb.textContent = '✓ Correct! +3'; fb.style.color = '#2E7D5B'; updateScore();
+      } else {
+        playWrong();
+        btn.style.background = '#FBEFEF'; btn.style.borderColor = '#B84040'; btn.style.color = '#B84040';
+        fb.textContent = '× Try again.'; fb.style.color = '#B84040';
+      }
+    }
+
+    /* =====================================================================
+       MODULE 2: LANGUAGE POINTS
+    ===================================================================== */
+    function svgIconCenter(svgStr, label, badgeType) {
+      let badge = '';
+      if (badgeType === 'ok') {
+        badge = `<circle cx="220" cy="42" r="18" fill="#ECF5F0" stroke="#2E7D5B" stroke-width="3"/><path d="M211 42l6 6 12-13" stroke="#2E7D5B" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+      } else if (badgeType === 'no') {
+        badge = `<circle cx="220" cy="42" r="18" fill="#FBEFEF" stroke="#B84040" stroke-width="3"/><path d="M212 34l16 16M228 34l-16 16" stroke="#B84040" stroke-width="4" stroke-linecap="round"/>`;
+      } else if (badgeType === 'q') {
+        badge = `<circle cx="220" cy="42" r="18" fill="#EBF1F8" stroke="#3B6291" stroke-width="3"/><text x="220" y="49" text-anchor="middle" font-size="22" font-weight="bold" fill="#1E3A5F">?</text>`;
+      }
+      return `
+        <rect x="0" y="0" width="260" height="84" fill="#FFFFFF"/>
+        <g transform="translate(24, 6)">${svgStr}</g>
+        <text x="150" y="38" text-anchor="middle" fill="#1E3A5F" font-family="KaiTi, STKaiti, serif" font-size="18" font-weight="bold">${label}</text>
+        ${badge}
+      `;
+    }
+
+    const GRAMMAR_MC = [
+      { id: 'gm1', ans: '房间里可以上网。', opts: ['房间里可以上网。', '房间里不能上网。', '房间里可以做饭。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '上网').svg, '', 'ok') },
+      { id: 'gm2', ans: '不行，房间里不能做饭。', opts: ['房间里可以做饭。', '不行，房间里不能做饭。', '房间里有浴室。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '做饭').svg, '', 'no') },
+      { id: 'gm3', ans: '房间里可以洗澡。', opts: ['房间里可以洗澡。', '房间里不能洗澡。', '房间里可以上网。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '洗澡').svg, '', 'ok') },
+      { id: 'gm4', ans: '你是不是住6号楼？', opts: ['你是不是住6号楼？', '你住6号楼不能吗？', '可以住6号楼。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '层').svg, '6号楼', 'q') },
+      { id: 'gm5', ans: '没有浴室，不能洗澡。', opts: ['可以洗澡。', '没有浴室，不能洗澡。', '可以做饭。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '浴室').svg, '', 'no') },
+      { id: 'gm6', ans: '6号楼的房间不错，是不是？', opts: ['6号楼的房间不错，是不是？', '6号楼的房间不能不错。', '是不是6号楼不能住。'],
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '不错').svg, '6号楼', 'q') }
+    ];
+
+    function renderGrammarMC() {
+      document.getElementById('grammar-mc-grid').innerHTML = GRAMMAR_MC.map((item, i) => `
+        <div class="border border-[#E2E6EC] rounded p-4 bg-[#F6F7F9] flex flex-col gap-3">
+          <div class="text-base font-bold text-[#5B6472]">Q${i + 1}</div>
+          <svg viewBox="0 0 260 84" class="w-full h-32 bg-white rounded border border-[#E2E6EC]">${item.svg}</svg>
+          <div class="space-y-2.5">
+            ${item.opts.map(o => `<button onclick="checkGrammarMC('${item.id}', '${o}', this)" class="btn-flat w-full text-left font-zh text-[22px] py-2.5 px-3 font-bold">${o}</button>`).join('')}
+          </div>
+          <div id="gmfb-${item.id}" class="text-base font-bold min-h-[1.4rem]"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkGrammarMC(id, opt, btn) {
+      if (state.gmcDone[id]) return;
+      const item = GRAMMAR_MC.find(x => x.id === id);
+      const fb = document.getElementById('gmfb-' + id);
+      if (opt === item.ans) {
+        state.gmcDone[id] = true;
+        state.gmcScore += 4;
+        playCorrect();
+        btn.style.background = '#ECF5F0';
+        btn.style.borderColor = '#2E7D5B';
+        btn.style.color = '#2E7D5B';
+        fb.textContent = '✓ Correct! +4';
+        fb.style.color = '#2E7D5B';
+        updateScore();
+      } else {
+        playWrong();
+        btn.style.background = '#FBEFEF';
+        btn.style.borderColor = '#B84040';
+        btn.style.color = '#B84040';
+        fb.textContent = '× Try again.';
+        fb.style.color = '#B84040';
+      }
+    }
+
+    /* Part B: Sentence Ordering (5 x 5 = 25 pts) */
+    const REORDER = [
+      { id: 'ro1', words: ['房间里', '可以', '上网', '。'], ans: '房间里可以上网。',
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '上网').svg, '房间里', 'ok') },
+      { id: 'ro2', words: ['房间里', '不能', '做饭', '。'], ans: '房间里不能做饭。',
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '做饭').svg, '房间里', 'no') },
+      { id: 'ro3', words: ['楼里每层', '有一个', '公共厨房', '，可以', '在那儿做饭', '。'], ans: '楼里每层有一个公共厨房，可以在那儿做饭。',
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '厨房').svg, '每层', 'ok') },
+      { id: 'ro4', words: ['你', '是不是', '住', '6号楼', '？'], ans: '你是不是住6号楼？',
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '层').svg, '6号楼', 'q') },
+      { id: 'ro5', words: ['房子里', '有卫生间', '，可以', '洗澡', '。'], ans: '房子里有卫生间，可以洗澡。',
+        svg: svgIconCenter(VOCAB.find(v => v.zh === '洗澡').svg, '房子里', 'ok') }
+    ];
+    const roSel = {};
+
+    function renderReorder() {
+      document.getElementById('reorder-list').innerHTML = REORDER.map((item, i) => {
+        roSel[item.id] = [];
+        return `
+          <div class="p-4 border border-[#E2E6EC] rounded bg-[#F6F7F9]">
+            <div class="flex flex-col md:flex-row md:items-center gap-4 mb-3">
+              <div class="text-base font-bold text-[#5B6472] shrink-0">Q${i + 1}</div>
+              <svg viewBox="0 0 260 84" class="w-full md:w-72 h-28 bg-white rounded border border-[#E2E6EC] shrink-0">${item.svg}</svg>
+              <div id="ro-bar-${item.id}" class="flex-1 min-h-[4rem] bg-white border border-dashed border-[#3B6291] rounded px-3 py-2 flex flex-wrap gap-2 items-center">
+                <span class="text-base text-[#5B6472]">Click tiles below...</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2.5 mb-3">
+              ${shuffle(item.words).map(w => `
+                <button onclick="pickRo('${item.id}', '${w}', this)" class="btn-flat font-zh text-[25px] px-4 py-2 font-bold">${w}</button>
+              `).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="checkRo('${item.id}')" class="btn-flat btn-primary px-5 py-2 text-lg font-bold">Check</button>
+              <button onclick="resetRo('${item.id}')" class="btn-flat px-5 py-2 text-lg font-bold">Reset</button>
+              <span id="ro-fb-${item.id}" class="text-lg font-bold ml-2"></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function pickRo(id, word, btn) {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.style.opacity = '0.35';
+      roSel[id].push({ word, btn });
+      drawRoBar(id);
+    }
+
+    function removeRo(id, idx) {
+      const rem = roSel[id].splice(idx, 1)[0];
+      rem.btn.disabled = false;
+      rem.btn.style.opacity = '1';
+      drawRoBar(id);
+    }
+
+    function drawRoBar(id) {
+      const bar = document.getElementById('ro-bar-' + id);
+      if (roSel[id].length === 0) {
+        bar.innerHTML = `<span class="text-base text-[#5B6472]">Click tiles below...</span>`;
+        return;
+      }
+      bar.innerHTML = roSel[id].map((t, i) => `
+        <button onclick="removeRo('${id}', ${i})" class="btn-flat btn-primary font-zh text-[22px] px-3 py-1 font-bold">${t.word}</button>
+      `).join('');
+    }
+
+    function checkRo(id) {
+      const item = REORDER.find(x => x.id === id);
+      const ans = roSel[id].map(x => x.word).join('');
+      const fb = document.getElementById('ro-fb-' + id);
+      if (ans === item.ans) {
+        playCorrect();
+        if (!state.reorderDone[id]) {
+          state.reorderDone[id] = true;
+          state.reorderScore += 5;
+          updateScore();
+        }
+        fb.textContent = '✓ Correct! +5';
+        fb.style.color = '#2E7D5B';
+      } else {
+        playWrong();
+        fb.textContent = '× Try rearranging the tiles.';
+        fb.style.color = '#B84040';
+      }
+    }
+
+    function resetRo(id) {
+      roSel[id].forEach(x => { x.btn.disabled = false; x.btn.style.opacity = '1'; });
+      roSel[id] = [];
+      drawRoBar(id);
+      document.getElementById('ro-fb-' + id).textContent = '';
+    }
+
+    function showHint(id) {
+      document.getElementById('tp-hint-' + id).classList.toggle('hidden');
+    }
+
+    function checkTyping(id) {
+      const item = TYPING.find(x => x.id === id);
+      const val = normZh(document.getElementById('tp-in-' + id).value);
+      const fb = document.getElementById('tp-fb-' + id);
+      const ok = item.accept.some(a => normZh(a) === val);
+      if (ok) {
+        playCorrect();
+        if (!state.typeDone[id]) { state.typeDone[id] = true; state.typeScore += 5; updateScore(); }
+        fb.innerHTML = `<span style="color:#2E7D5B">✓ Correct! +5 · Reference: <span class="font-zh text-[20px]">${item.ref}</span></span>`;
+      } else {
+        playWrong();
+        fb.innerHTML = `<span style="color:#B84040">× Not quite. Reference: <span class="font-zh text-[20px]">${item.ref}</span></span>`;
+      }
+    }
+
+    /* =====================================================================
+       MODULE 3: READING COMPREHENSION
+    ===================================================================== */
+    const READ_QS = {
+      1: [
+        { id: 'r1q1', q: '1. “我”想自己一个人住。', ans: '对', opts: ['对', '错'] },
+        { id: 'r1q2', q: '2. 6号楼的房间里可以上网。', ans: '对', opts: ['对', '错'] },
+        { id: 'r1q3', q: '3. 6号楼每层有一个公共厨房，可以做饭。', ans: '对', opts: ['对', '错'] },
+        { id: 'r1q4', q: '4. 6号楼没有浴室，不能洗澡。', ans: '错', opts: ['对', '错'] }
+      ],
+      2: [
+        { id: 'r2q1', q: '1. “我”住宿舍。', ans: '错', opts: ['对', '错'] },
+        { id: 'r2q2', q: '2. 学校里的宿舍很便宜。', ans: '错', opts: ['对', '错'] },
+        { id: 'r2q3', q: '3. “我”的房子离学校不远。', ans: '对', opts: ['对', '错'] },
+        { id: 'r2q4', q: '4. “我”走路来上课。', ans: '对', opts: ['对', '错'] },
+        { id: 'r2q5', q: '5. “我”的房子里可以做饭，也可以洗澡。', ans: '对', opts: ['对', '错'] }
+      ]
+    };
+
+    function toggleReadPinyin(n) {
+      const el = document.getElementById('rpy-' + n);
+      const btn = document.getElementById('rpy-btn-' + n);
+      btn.textContent = el.classList.toggle('hidden') ? 'Show Pinyin' : 'Hide Pinyin';
+    }
+
+    function renderReading(n) {
+      document.getElementById(`r${n}-qs`).innerHTML = READ_QS[n].map(item => `
+        <div class="p-4 border border-[#E2E6EC] rounded bg-white">
+          <div class="font-zh text-[23px] font-bold text-[#1E3A5F] mb-3">${item.q}</div>
+          <div class="flex flex-wrap gap-4">
+            ${item.opts.map(o => {
+              const labelText = o === '对' ? '✓ 对' : '× 错';
+              return `
+                <label class="inline-flex items-center gap-2.5 font-zh text-[23px] font-bold text-[#1E3A5F] bg-[#F6F7F9] border border-[#E2E6EC] hover:border-[#3B6291] rounded px-4 py-2 cursor-pointer">
+                  <input type="radio" name="${item.id}" value="${o}" class="w-5 h-5 accent-[#1E3A5F]" />
+                  <span>${labelText}</span>
+                </label>
+              `;
+            }).join('')}
+          </div>
+          <div id="rfb-${item.id}" class="font-zh text-[20px] font-bold mt-2.5 hidden"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkReading(n) {
+      let score = 0;
+      const max = READ_QS[n].length * 3;
+      READ_QS[n].forEach(item => {
+        const p = document.querySelector(`input[name="${item.id}"]:checked`);
+        const fb = document.getElementById('rfb-' + item.id);
+        fb.classList.remove('hidden');
+        const ansDisplay = item.ans === '对' ? '✓ 对' : '× 错';
+        if (p && p.value === item.ans) {
+          score += 3;
+          fb.textContent = '✓ 对了！+3';
+          fb.style.color = '#2E7D5B';
+        } else {
+          fb.textContent = `× 正确答案：${ansDisplay}`;
+          fb.style.color = '#B84040';
+        }
+      });
+      if (n === 1) state.r1Score = score;
+      else state.r2Score = score;
+      score === max ? playFanfare() : (score > 0 ? playCorrect() : playWrong());
+      updateScore();
+    }
+
+    /* =====================================================================
+       MODULE 4: 帮我找房子 (8 TASKS WITH VISUAL SVG FLOOR PLANS)
+    ===================================================================== */
+    const HOUSE_TASKS = [
+      {
+        client: 'Client 1 · 安妮',
+        prompt: '我想换宿舍，想找一个自己一个人住、可以上网、也可以洗澡的房子。',
+        ans: 'B',
+        summary: 'B 可以自己住、上网、洗澡。',
+        plans: [
+          { id: 'A', solo: false, net: true, bath: true, cook: false, wc: true },
+          { id: 'B', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'C', solo: true,  net: false, bath: true, cook: true, wc: true },
+          { id: 'D', solo: true,  net: true, bath: false, cook: false, wc: true }
+        ]
+      },
+      {
+        client: 'Client 2 · 李美爱',
+        prompt: '我想找一个可以上网、可以洗澡、还可以做饭的房子。',
+        ans: 'C',
+        summary: 'C 可以上网、洗澡，还可以做饭。',
+        plans: [
+          { id: 'A', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'B', solo: false, net: true, bath: false, cook: true, wc: true },
+          { id: 'C', solo: true,  net: true, bath: true, cook: true, wc: true },
+          { id: 'D', solo: true,  net: false, bath: true, cook: true, wc: true }
+        ]
+      },
+      {
+        client: 'Client 3 · 大卫',
+        prompt: '我想住学校外边，自己一个人住，要有厨房，可以做饭。',
+        ans: 'A',
+        summary: 'A 可以自己一个人住，有厨房，可以做饭。',
+        plans: [
+          { id: 'A', solo: true,  net: false, bath: true, cook: true, wc: true },
+          { id: 'B', solo: false, net: true, bath: true, cook: true, wc: true },
+          { id: 'C', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'D', solo: false, net: false, bath: true, cook: false, wc: true }
+        ]
+      },
+      {
+        client: 'Client 4 · 山本',
+        prompt: '我想找一个宿舍，跟同屋住没关系，房间里一定要可以上网和洗澡。',
+        ans: 'D',
+        summary: 'D 虽然有同屋，但是可以上网和洗澡。',
+        plans: [
+          { id: 'A', solo: false, net: true, bath: false, cook: false, wc: true },
+          { id: 'B', solo: false, net: false, bath: true, cook: false, wc: true },
+          { id: 'C', solo: false, net: false, bath: false, cook: true, wc: true },
+          { id: 'D', solo: false, net: true, bath: true, cook: false, wc: true }
+        ]
+      },
+      {
+        client: 'Client 5 · 小王',
+        prompt: '我想换个房间，不想跟同屋住，不能做饭没关系，但是要有卫生间。',
+        ans: 'B',
+        summary: 'B 可以自己住，有卫生间。',
+        plans: [
+          { id: 'A', solo: false, net: true, bath: true, cook: false, wc: true },
+          { id: 'B', solo: true,  net: true, bath: false, cook: false, wc: true },
+          { id: 'C', solo: true,  net: false, bath: false, cook: false, wc: false },
+          { id: 'D', solo: false, net: false, bath: true, cook: true, wc: true }
+        ]
+      },
+      {
+        client: 'Client 6 · 玛丽',
+        prompt: '我想找一个不能上网也没关系，但一定要有厨房和浴室的房子。',
+        ans: 'A',
+        summary: 'A 有厨房和浴室，可以做饭和洗澡。',
+        plans: [
+          { id: 'A', solo: true,  net: false, bath: true, cook: true, wc: true },
+          { id: 'B', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'C', solo: true,  net: true, bath: false, cook: true, wc: true },
+          { id: 'D', solo: false, net: true, bath: false, cook: false, wc: true }
+        ]
+      },
+      {
+        client: 'Client 7 · 约翰',
+        prompt: '我想换宿舍，想自己住，而且房子里一定要有卫生间、浴室和厨房。',
+        ans: 'C',
+        summary: 'C 自己住，卫生间、浴室、厨房都有。',
+        plans: [
+          { id: 'A', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'B', solo: true,  net: true, bath: false, cook: true, wc: true },
+          { id: 'C', solo: true,  net: false, bath: true, cook: true, wc: true },
+          { id: 'D', solo: false, net: true, bath: true, cook: true, wc: true }
+        ]
+      },
+      {
+        client: 'Client 8 · 林娜',
+        prompt: '我想住学校外边，找一个自己一个人住、可以上网、浴室厨房卫生间都有的房子。',
+        ans: 'D',
+        summary: 'D 什么都有，很方便！',
+        plans: [
+          { id: 'A', solo: false, net: true, bath: true, cook: true, wc: true },
+          { id: 'B', solo: true,  net: true, bath: true, cook: false, wc: true },
+          { id: 'C', solo: true,  net: false, bath: true, cook: true, wc: true },
+          { id: 'D', solo: true,  net: true, bath: true, cook: true, wc: true }
+        ]
+      }
+    ];
+
+    function buildFloorPlanSVG(p) {
+      const badge = (ok, cx, cy) => ok
+        ? `<circle cx="${cx}" cy="${cy}" r="11" fill="#ECF5F0" stroke="#2E7D5B" stroke-width="2"/><path d="M${cx-5} ${cy}l3.5 3.5 7-7.5" stroke="#2E7D5B" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+        : `<circle cx="${cx}" cy="${cy}" r="11" fill="#FBEFEF" stroke="#B84040" stroke-width="2"/><path d="M${cx-4} ${cy-4}l8 8M${cx+4} ${cy-4}l-8 8" stroke="#B84040" stroke-width="2.5" stroke-linecap="round"/>`;
+
+      const personIcon = p.solo
+        ? `<circle cx="48" cy="34" r="9" fill="#1E3A5F"/><path d="M32 60 Q32 45 48 45 Q64 45 64 60 Z" fill="#3B6291"/>`
+        : `<circle cx="36" cy="34" r="7.5" fill="#1E3A5F"/><path d="M24 58 Q24 45 36 45 Q48 45 48 58 Z" fill="#3B6291"/><circle cx="62" cy="34" r="7.5" fill="#1E3A5F"/><path d="M50 58 Q50 45 62 45 Q74 45 74 58 Z" fill="#3B6291"/>`;
+
+      return `
+        <svg viewBox="0 0 290 150" class="w-full h-36 bg-white rounded border border-[#E2E6EC]">
+          <!-- Bedroom / Roommate Zone -->
+          <rect x="6" y="6" width="88" height="66" rx="4" fill="#F6F7F9" stroke="#CBD5E1" stroke-width="1.5"/>
+          ${personIcon}
+          <!-- Internet Zone -->
+          <rect x="6" y="78" width="88" height="66" rx="4" fill="#F6F7F9" stroke="#CBD5E1" stroke-width="1.5"/>
+          <g transform="translate(14,84) scale(0.62)">${VOCAB.find(v => v.zh === '上网').svg}</g>
+          ${badge(p.net, 76, 126)}
+          <!-- Bathroom Zone -->
+          <rect x="100" y="6" width="88" height="66" rx="4" fill="#F6F7F9" stroke="#CBD5E1" stroke-width="1.5"/>
+          <g transform="translate(108,12) scale(0.62)">${VOCAB.find(v => v.zh === '洗澡').svg}</g>
+          ${badge(p.bath, 170, 54)}
+          <!-- Kitchen Zone -->
+          <rect x="100" y="78" width="88" height="66" rx="4" fill="#F6F7F9" stroke="#CBD5E1" stroke-width="1.5"/>
+          <g transform="translate(108,84) scale(0.62)">${VOCAB.find(v => v.zh === '做饭').svg}</g>
+          ${badge(p.cook, 170, 126)}
+          <!-- Washroom Zone -->
+          <rect x="194" y="6" width="90" height="138" rx="4" fill="#F6F7F9" stroke="#CBD5E1" stroke-width="1.5"/>
+          <g transform="translate(206,36) scale(0.65)">${VOCAB.find(v => v.zh === '厕所').svg}</g>
+          ${badge(p.wc, 239, 122)}
+        </svg>
+      `;
+    }
+
+    function renderHouseTabs() {
+      document.getElementById('hh-tabs').innerHTML = HOUSE_TASKS.map((_, i) => {
+        const g = state.game[i];
+        let style = '';
+        if (i === state.curLvl) style = 'background:#1E3A5F;color:#FFF;border-color:#1E3A5F;';
+        else if (g.solved) style = 'background:#ECF5F0;color:#2E7D5B;border-color:#2E7D5B;';
+        return `<button onclick="openHouseTask(${i})" class="btn-flat py-1.5 text-sm font-bold" style="${style}">${i + 1}</button>`;
+      }).join('');
+    }
+
+    function openHouseTask(i) {
+      state.curLvl = i;
+      renderHouseTabs();
+      renderHouseTask();
+    }
+
+    function renderHouseTask() {
+      const i = state.curLvl;
+      const t = HOUSE_TASKS[i];
+      const g = state.game[i];
+
+      document.getElementById('hh-client').textContent = t.client;
+      document.getElementById('hh-prompt').textContent = t.prompt;
+
+      const badge = document.getElementById('hh-badge');
+      badge.textContent = g.solved ? `Solved (+${g.score})` : 'Unfinished';
+      badge.style.color = g.solved ? '#2E7D5B' : '#5B6472';
+      badge.style.borderColor = g.solved ? '#2E7D5B' : '#E2E6EC';
+      badge.style.background = g.solved ? '#ECF5F0' : '#FFFFFF';
+
+      const sumEl = document.getElementById('hh-summary');
+      if (g.solved) {
+        sumEl.textContent = '✓ ' + t.summary;
+        sumEl.classList.remove('hidden');
+      } else {
+        sumEl.classList.add('hidden');
+      }
+
+      document.getElementById('hh-plans').innerHTML = t.plans.map(p => {
+        let border = 'border-[#E2E6EC] bg-[#FFFFFF]';
+        if (g.solved && p.id === t.ans) border = 'border-[#2E7D5B] bg-[#ECF5F0]';
+        else if (!g.solved && g.wrong === p.id) border = 'border-[#B84040] bg-[#FBEFEF]';
+        return `
+          <button onclick="pickHousePlan('${p.id}')" class="text-left border-2 ${border} rounded p-2.5 hover:border-[#1E3A5F] transition cursor-pointer flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-lg text-[#1E3A5F]">House ${p.id}</span>
+              ${g.solved && p.id === t.ans ? '<span class="text-sm font-bold text-[#2E7D5B]">✓ Match</span>' : ''}
+            </div>
+            ${buildFloorPlanSVG(p)}
+          </button>
+        `;
+      }).join('');
+
+      const fb = document.getElementById('hh-feedback');
+      if (g.solved) {
+        fb.textContent = `✓ Correct! House ${t.ans} (+${g.score} pts)`;
+        fb.style.color = '#2E7D5B';
+      } else if (g.wrong) {
+        fb.textContent = `× House ${g.wrong} doesn't match. Check the icons and try again.`;
+        fb.style.color = '#B84040';
+      } else {
+        fb.textContent = '';
+      }
+    }
+
+    function pickHousePlan(id) {
+      const t = HOUSE_TASKS[state.curLvl];
+      const g = state.game[state.curLvl];
+      if (g.solved) return;
+
+      g.attempts += 1;
+      if (id === t.ans) {
+        g.solved = true;
+        g.wrong = null;
+        g.score = g.attempts === 1 ? 10 : 5;
+        state.game.every(x => x.solved) ? playFanfare() : playCorrect();
+        renderHouseTabs();
+        renderHouseTask();
+        updateScore();
+      } else {
+        g.wrong = id;
+        playWrong();
+        renderHouseTask();
+      }
+    }
+
+    function resetHouseTask() {
+      state.game[state.curLvl] = { solved: false, attempts: 0, score: 0, wrong: null };
+      renderHouseTabs();
+      renderHouseTask();
+      updateScore();
+    }
+
+    function nextHouseTask() {
+      if (state.curLvl < HOUSE_TASKS.length - 1) openHouseTask(state.curLvl + 1);
+      else openHouseTask(0);
+    }
+
+    /* INIT */
+    window.addEventListener('DOMContentLoaded', () => {
+      renderVocab();
+      renderPicQuiz();
+      renderPinyinMatch();
+      renderCharFill();
+      renderVocabMC();
+      renderGrammarMC();
+      renderReorder();
+      renderTyping();
+      renderReading(1);
+      renderReading(2);
+      renderHouseTabs();
+      renderHouseTask();
+      updateScore();
+    });
+  </script>
+</body>
+</html>
